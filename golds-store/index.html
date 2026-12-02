@@ -53,7 +53,7 @@ footer{border-top:1px solid var(--line);padding:40px 20px 100px;text-align:cente
 </head>
 <body>
 <header>
-<div class="top"><a class="logo" href="#"><svg viewBox="0 0 56 56" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3dc9c"/><stop offset=".5" stop-color="#d9b46a"/><stop offset="1" stop-color="#a8802f"/></linearGradient></defs><circle cx="28" cy="29" r="24" fill="none" stroke="url(#gg)" stroke-width="1.5"/><circle cx="28" cy="29" r="20.5" fill="none" stroke="url(#gg)" stroke-width=".6"/><path d="M37 19C32 12 17 14 18 23C19 31 38 30 38 39C38 48 23 49 17 42" fill="none" stroke="url(#gg)" stroke-width="4.6" stroke-linecap="round"/><path d="M28 1.5l3 3-3 3-3-3z" fill="url(#gg)"/><path d="M13 29H43" stroke="url(#gg)" stroke-width=".8" opacity=".55"/></svg><h2 class="brand serif" id="brand"></h2></a><div class="hb"><button class="btn gold" id="cartBtn">Bag (0)</button></div></div>
+<div class="top"><a class="logo" href="#"><svg viewBox="0 0 56 56" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3dc9c"/><stop offset=".5" stop-color="#d9b46a"/><stop offset="1" stop-color="#a8802f"/></linearGradient></defs><circle cx="28" cy="29" r="24" fill="none" stroke="url(#gg)" stroke-width="1.5"/><circle cx="28" cy="29" r="20.5" fill="none" stroke="url(#gg)" stroke-width=".6"/><path d="M37 19C32 12 17 14 18 23C19 31 38 30 38 39C38 48 23 49 17 42" fill="none" stroke="url(#gg)" stroke-width="4.6" stroke-linecap="round"/><path d="M28 1.5l3 3-3 3-3-3z" fill="url(#gg)"/><path d="M13 29H43" stroke="url(#gg)" stroke-width=".8" opacity=".55"/></svg><h2 class="brand serif" id="brand"></h2></a><div class="hb"><button class="btn" id="accountBtn">Owner login</button><button class="btn gold" id="cartBtn">Bag (0)</button></div></div>
 <nav id="nav"></nav>
 </header>
 <section class="hero"><small>Winter Collection 2026</small><h1 class="serif" id="title"></h1><p id="tag"></p><div class="ar" id="tagAr"></div><br><button class="btn gold" onclick="document.getElementById('shop').scrollIntoView()">Shop the collection</button></section>
@@ -79,8 +79,16 @@ footer{border-top:1px solid var(--line);padding:40px 20px 100px;text-align:cente
 {"id":"p11","name":"Leather Tote","ar":"شنطة جلد","price":5400,"cat":"Accessories","type":"bag","color":"#6e4b2f","desc":"A structured everyday tote with an interior zip pocket.","mat":"Full-grain leather;Suede lining;Fits a 13-inch laptop","img":""},
 {"id":"p12","name":"Cashmere Scarf","ar":"إيشارب كشمير","price":1200,"cat":"Accessories","type":"scarf","color":"#7a3b3b","desc":"An oversized scarf with hand-rolled fringes.","mat":"100% cashmere;200 x 70 cm;Hand wash cold","img":""},
 {"id":"p13","name":"Leather Belt","ar":"حزام جلد","price":950,"cat":"Accessories","type":"belt","color":"#4a3426","desc":"Slim belt with a brushed gold buckle.","mat":"Vegetable-tanned leather;Brass buckle;3 cm width","img":""}]}</script>
-<script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { getFirestore, doc, onSnapshot, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 (function(){
+const firebaseConfig={apiKey:"AIzaSyAl7-e5Kg3j22inCndTnRhGuJq6gJx3Yig",authDomain:"golds-store-admin.firebaseapp.com",projectId:"golds-store-admin",storageBucket:"golds-store-admin.firebasestorage.app",messagingSenderId:"1082956569447",appId:"1:1082956569447:web:edfb5cfeef8fc7d84dadc2"};
+const firebaseApp=initializeApp(firebaseConfig);
+const auth=getAuth(firebaseApp),db=getFirestore(firebaseApp),storeRef=doc(db,"stores","golds");
+const OWNER_EMAIL="mahmoudsayed2007m@gmail.com";
+var isOwner=false;
 var S=JSON.parse(document.getElementById('state').textContent);
 var $=function(i){return document.getElementById(i)};
 var filter='All',editing=false,art=null,assets=null,cart={},pay='cod';
@@ -185,19 +193,53 @@ function setEditing(v){editing=v;document.body.classList.toggle('editing',v);ren
 $('cartBtn').addEventListener('click',openCart);
 $('exit').addEventListener('click',function(){if(confirm('Discard changes?'))location.reload()});
 $('add').addEventListener('click',function(){S.items.unshift({id:'p'+Date.now(),name:'New product',ar:'',price:0,cat:filter==='All'?'New':filter,type:'sweater',color:'#5a5148',desc:'',mat:'',img:''});render()});
-$('pub').addEventListener('click',function(){
-if(!art){alert('Publishing not available');return}
-var c=document.documentElement.cloneNode(true);
-['#app','#nav','#cart','#settings','#modal'].forEach(function(s){c.querySelector(s).replaceChildren()});
-c.querySelector('#cart').className='';var eb=c.querySelector('#editBtn');if(eb)eb.remove();c.querySelector('#modal').className='';c.querySelector('body').className='';
-c.querySelector('#state').textContent=JSON.stringify(S).replace(/</g,'\\u003c');
-var b=$('pub');b.textContent='Publishing...';
-art.publish('<!doctype html>\n'+c.outerHTML).catch(function(e){b.textContent='Publish changes';if(e&&e.code!=='conflict')alert('Could not publish')})});
+$('pub').addEventListener('click',async function(){
+if(!isOwner){alert('Please sign in with the store owner Google account.');return}
+var b=$('pub');b.textContent='Saving...';
+try {
+ await setDoc(storeRef,{state:S,updatedAt:serverTimestamp()});
+ b.textContent='Saved ✓';
+ setTimeout(function(){b.textContent='Publish changes'},1800);
+} catch(e) {
+ b.textContent='Publish changes';
+ alert('Could not save changes. Please check your Firebase setup.');
+ console.error(e);
+}
+});
 badge();render();
-if(window.claude&&claude.use){
-claude.use('user').then(function(u){return u&&u.isOwner()}).then(function(ok){if(ok&&!$('editBtn'))document.querySelector('.hb').insertBefore(h('button',{cls:'btn',id:'editBtn',text:'Edit store',onclick:function(){setEditing(true)}}),$('cartBtn'))}).catch(function(){});
-claude.use('artifact').then(function(a){art=a}).catch(function(){});
-claude.use('assets').then(function(a){assets=a}).catch(function(){})}
+$('accountBtn').addEventListener('click',async function(){
+ try {
+  if(auth.currentUser) await signOut(auth);
+  else await signInWithPopup(auth,new GoogleAuthProvider());
+ } catch(e) {
+  alert('Could not sign in. Please try again.');
+  console.error(e);
+ }
+});
+onSnapshot(storeRef,function(snapshot){
+ if(snapshot.exists()&&snapshot.data().state) {
+  S=snapshot.data().state;
+  render();
+ } else if(isOwner) {
+  setDoc(storeRef,{state:S,updatedAt:serverTimestamp()}).catch(console.error);
+ }
+},function(error){console.error('Store data could not be loaded',error)});
+onAuthStateChanged(auth,async function(user){
+ isOwner=!!user&&user.email===OWNER_EMAIL&&user.emailVerified;
+ var accountBtn=$('accountBtn');
+ accountBtn.textContent=isOwner?'Sign out':user?'Use owner account':'Owner login';
+ var editBtn=$('editBtn');
+ if(isOwner&&!editBtn) {
+  document.querySelector('.hb').insertBefore(h('button',{cls:'btn',id:'editBtn',text:'Edit store',onclick:function(){setEditing(true)}}),$('cartBtn'));
+ } else if(!isOwner&&editBtn) editBtn.remove();
+ if(isOwner) {
+  try {
+   var snapshot=await getDoc(storeRef);
+   if(!snapshot.exists()) await setDoc(storeRef,{state:S,updatedAt:serverTimestamp()});
+  } catch(e) { console.error('Initial store sync failed',e); }
+ }
+});
+
 })();
 </script>
 </body>
